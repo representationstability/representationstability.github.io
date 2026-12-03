@@ -1,0 +1,11 @@
+{
+  "title": "Poonen-normalized weight contributions for projective hypersurfaces",
+  "normalization": "delta_N(q) = zeta_{P^N}(N+1)^(-1) = product_{j=1}^{N+1}(1-q^(-j)); leading Frobenius normalization q^(-(N-1)|lambda|/2)",
+  "interpretation": "Candidate degree interval [ceil(s/2), s] for the first nonzero weight in the stable Euler-characteristic contribution; not a claim of nonvanishing in each degree.",
+  "dimensions": [
+    {
+      "N": 1,
+      "fiber_dimension": 0,
+      "partition_sizes": [
+        {
+          "k": 
