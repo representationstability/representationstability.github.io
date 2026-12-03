@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Representation Stability for Varieties</title>
+
+  <script src="https://polyfill.io/v3/polyfill.min.js?features=es6"></script>
+  <script id="MathJax-script" async
+          src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+
+  <style>
+    :root {
+      --bg-color: #f7f7f7;
+      --text-color: #333;
+      --input-bg: #f0f0f0;
+      --border-color: #bbb;
+      --equation-bg: #eee;
+      --error-color: #b00020;
+    }
+    body.dark {
+      --bg-color: #1e1e1e;
+      --text-color: #e5e5e5;
+      --input-bg: #2c2c2c;
+      --border-color: #555;
+      --equation-bg: #2a2a2a;
+      --error-color: #ff6b6b;
+    }
+    body {
+      background-color: var(--bg-color);
+      color: var(--text-color);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      margin: 0;
+      padding: 0;
+      line-height: 1.6;
+      transition: background-color 0.3s, color 0.3s;
+    }
+    .container { max-width: 800px; margin: 0 auto; padding: 2rem; }
+    header { text-align: center; margin-bottom: 2rem; position: relative; }
+    header h1 { font-size: 2.2rem; margin: 0.5rem 0; }
+    #themeToggle {
+      position: absolute; top: 0; right: 0; margin: 1rem;
+      padding: 0.4rem 0.8rem; border: none; border-radius: 6px;
+      background: var(--input-bg); color: var(--text-color);
+      cursor: pointer; font-size: 0.9rem;
+    }
+    #themeToggle:hover { background: var(--border-color); }
+    h3 { margin-top: 2rem; font-size: 1.4rem; border-bottom: 1px solid var(--border-color); padding-bottom: 0.3rem; }
+    label { display: block; margin: 1rem 0 0.5rem; font-weight: 500; }
+    .select-wrapper { position: relative; display: inline-block; width: 100%; max-width: 300px; }
+    .select-wrapper select {
+      -webkit-appearance: none; -moz-appearance: none; appearance: none;
+      background-color: var(--input-bg); border: 1px solid var(--border-color);
+      border-radius: 6px; padding: 0.5rem 2rem 0.5rem 0.75rem; font-size: 1rem;
+      color: var(--text-color); cursor: pointer; outline: none; box-shadow: none; width: 100%;
+      transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+    }
+    .select-wrapper::after { content: "▾"; position: absolute; top: 50%; right: 0.75rem; transform: translateY(-50%); color: var(--text-color); pointer-events: none; }
+    input {
+      padding: 0.5rem; font-size: 1rem; border: 1px solid var(--border-color);
+      border-radius: 6px; width: 100%; max-width: 300px;
+      background-color: var(--input-bg); color: var(--text-color);
+      transition: background-color 0.3s, color 0.3s, border-color 0.3s;
+    }
+    button {
+      margin-top: 1.5rem; padding: 0.6rem 1.2rem; font-size: 1rem;
+      border: none; border-radius: 6px; background: #444; color: #fff; cursor: pointer;
+    }
+    button:hover { background: #222; }
+    .equation {
+      margin-top: 1.5rem;
+      padding: 1rem;
+      background: var(--equation-bg);
+      border-left: 3px solid var(--border-color);
+      min-height: 2rem;
+
+      white-space: nowrap;    
+      overflow-x: auto;       
+      overflow-y: hidden;
+      max-width: 100%;        
+      box-sizing: border-box;
+    }
+
+    .error { color: var(--error-color); font-weight: 600; margin-top: 1rem; }
+  
+    .helper-text { color: var(--text-color); opacity: 0.82; font-size: 0.94rem; max-width: 850px; }
+    .summary-panel { margin-top: 2.5rem; padding-top: 0.5rem; }
+    .summary-controls { display: flex; gap: 1rem; flex-wrap: wrap; align-items: end; }
+    .summary-controls .select-wrapper { max-width: 180px; }
+    .table-wrap { overflow-x: auto; margin-top: 1rem; }
+    table.weight-table { border-collapse: collapse; width: 100%; min-width: 760px; font-size: 0.93rem; }
+    .weight-table th, .weight-table td { border-bottom: 1px solid var(--border-color); padding: 0.65rem 0.55rem; text-align: left; vertical-align: top; }
+    .weight-table th { background: var(--input-bg); font-weight: 650; }
+    .weight-table code { color: var(--text-color); background: var(--input-bg); padding: 0.1rem 0.25rem; border-radius: 3px; }
+    .range-cell { min-width: 130px; }
+    .range-track { height: 8px; width: 120px; max-width: 100%; background: var(--input-bg); border: 1px solid var(--border-color); border-radius: 8px; overflow: hidden; margin: 0.25rem 0; }
+    .range-fill-min { height: 100%; background: #7896b2; }
+    .range-fill-max { height: 100%; background: #445d78; }
+    body.dark .range-fill-min { background: #92adc7; }
+    body.dark .range-fill-max { background: #607f9f; }
+    .summary-note { font-size: 0.9rem; opacity: 0.85; margin-top: 0.8rem; }
+    .status-pill { display: inline-block; padding: 0.12rem 0.4rem; border: 1px solid var(--border-color); border-radius: 4px; font-size: 0.82rem; }
+    @media (max-width: 600px) {
+      .container { padding: 1rem; }
+      header h1 { font-size: 1.65rem; padding-top: 2.5rem; }
+      #themeToggle { margin: 0; }
+    }
+
+</style>
+</head>
+<body>
+  
+  <div class="container">
+    <header>
+      <h1>Representation Stability for Varieties</h1>
+      <button id="themeToggle">Dark</button>
+    </header>
+
+<!-- possibly temporary dropdown section -->
+    
+<style>
+  .dropdown {
+    margin: 2rem 0; 
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    background: var(--input-bg);
+    transition: background-color 0.3s, border-color 0.3s;
+  }
+
+  .dropdown-header {
+    padding: 0.9rem 1rem; 
+    cursor: pointer;
+    user-select: none;
+    font-weight: 600;
+    color: var(--text-color);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .dropdown-header:hover {
+    background: var(--border-color);
+  }
+
+  .dropdown-arrow {
+    transition: transform 0.3s ease;
+  }
+
+  .dropdown-content {
+    max-height: 0;
+    overflow: hidden;
+    padding: 0 1rem;    
+    background: var(--bg-color);
+    color: var(--text-color);
+    transition: max-height 0.5s ease, padding 0.3s ease;
+  }
+
+  .dropdown.open .dropdown-content {
+    padding: 1rem;
+  }
+
+  .dropdown.open .dropdown-arrow {
+    transform: rotate(90deg);
+  }
+</style>
+
+<div class="dropdown" id="explanationBox">
+  <div class="dropdown-header">
+    <span>What is this website?</span>
+    <span class="dropdown-arrow">▸</span>
+  </div>
+
+  <div class="dropdown-content">
+    <p>
+      The computations in this website are related to the stable cohomology of certain spaces associated to an algebraic variety \( Y \), namely, spaces of smooth hypersurface sections of \( Y \) of a given degree. If the degree of the variety is one, this space can be identified with the \( n \)th configuration space \( \text{Conf}_n(Y). \) Due to monodromy, these spaces have naturals actions by appropriate groups (for instance, it is not hard to see \( \text{Conf}_n(Y) \) has an \( S_n \)-action), which extend to their cohomology groups. Taking coefficients over a field thus allows us to view these as representations of the appropriate groups, and it is reasonable to ask: "What is the structure of these cohomology groups as representations?"
+    </p>
+    <p>
+      As is seen in [1], in certain cases, the multiplicities of irreducible representations in the cohomology groups can become independent of \( n \) and \( n\to\infty, \) at which point we say the multiplicity stabilizes. This work computes the stable multiplicities for certain curves using the \( \Lambda \)-distributions found in [2]. In this case, the \( -i \)th coefficient of the series below corresponds to the multiplicity of the chosen irreducible representation (which are indexed by partitions) in the \( i \)th cohomology group. If enough of these computations are known, and a vanishing range is established, then one can compute the full structure of a given cohomology group as a representation of \( S_n. \)
+    </p>
+    <p>
+      A similar game can be played for higher-dimensional varieties, although now the coefficients no longer exactly correspond to the stable multiplicities of irreducible representations. However, these still track weight contributions, which still allow for information about the cohomology groups to be deduced. Here we include computations for projective spaces \(\mathbb P^N\) for \(1\leq N\leq8\). For these projective-space computations, the displayed rational functions and Laurent expansions include the Poonen density factor \(\zeta_{\mathbb P^N}(N+1)^{-1}=\prod_{j=1}^{N+1}(1-q^{-j})\).
+    </p>
+    <p>
+      The projective-space Laurent expansions are generated by a sparse SageMath calculation and are available through the partition size configured in the export notebook. Exact rational functions are currently exported only through a separate, smaller cutoff. The weight-summary table below records the minimum and maximum observed Frobenius-normalized weight defects among partitions of each fixed size. The displayed candidate degree intervals are weight-compatible Euler-characteristic contributions, not assertions that every degree in the interval is nonzero. Previously, the only case for which computations of such multiplicities had been done was for the affine line \( \mathbb{A}^1 \) (which was previously computed extensively by Emil Geisler).
+    </p>
+    <h>Bibliography</h>
+    <p>
+    [1] Thomas Church, Jordan S. Ellenberg, and Benson Farb. Representation stability in cohomology and asymptotics for families of varieties over finite fields. arXiv e-prints, arXiv:1309.6038, 2013. doi:10.48550/arXiv.1309.6038. URL https://arxiv.org/abs/1309.6038. Published on arXiv, September 2013.
+    </p>
+    <p>
+    [2] Sean Howe. Random matrix statistics and zeroes of \( L \)-functions via probability in \( \lambda \)-rings. arXiv e-prints, arXiv:2412.19295, 2024. doi:10.48550/arXiv.2412.19295. URL https://arxiv.org/abs/2412.19295. Submitted on arXiv December 2024, revised June 2025.
+    </p>
+  </div>
+</div>
+
+<script>
+  const dd = document.getElementById("explanationBox");
+  const header = dd.querySelector(".dropdown-header");
+  const content = dd.querySelector(".dropdown-content");
+
+  header.addEventListener("click", () => {
+    dd.classList.toggle("open");
+
+    if (dd.classList.contains("open")) {
+      content.style.maxHeight = content.scrollHeight + "px";
+    } else {
+      content.style.maxHeight = "0";
+    }
+  });
+</script>
+
+    
+    <section>
+      <h3>Choose Options</h3>
+
+      <label for="curveSelect">Select an algebraic variety:</label>
+      <div class="select-wrapper">
+        <select id="curveSelect">
+          <option value="">-- Select Variety --</option>
+          <option value="A1">Affine line \( \mathbb{A}^1 \)</option>
+          <option value="P1">Projective line \( \mathbb{P}^1 \)</option>
+          <option value="P2">Projective 2-space \( \mathbb{P}^2 \)</option>
+          <option value="P3">Projective 3-space \( \mathbb{P}^3 \)</option>
+          <option value="P4">Projective 4-space \( \mathbb{P}^4 \)</option>
+          <option value="P5">Projective 5-space \( \mathbb{P}^5 \)</option>
+          <option value="P6">Projective 6-space \( \mathbb{P}^6 \)</option>
+          <option value="P7">Projective 7-space \( \mathbb{P}^7 \)</option>
+          <option value="P8">Projective 8-space \( \mathbb{P}^8 \)</option>
+          <option value="E">Elliptic curve \( E \)</option>
+        </select>
+      </div>
+
+      <label for="outputSelect">Select an output type:</label>
+      <div class="select-wrapper">
+        <select id="outputSelect">
+          <option value="">-- Select Output --</option>
+          <option value="rational">Poonen-normalized rational function (for \(\mathbb P^N\))</option>
+          <option value="laurent">Poonen-normalized Laurent expansion (for \(\mathbb P^N\))</option>
+          <!-- <option value="multiplicities">Multiplicities</option> -->
+        </select>
+      </div>
+
+      <label for="partitionInput">Enter a partition (e.g. "3,2,1"; projective-space Laurent data currently through size 15):</label>
+      <input type="text" id="partitionInput" placeholder="e.g. 3,2,1">
+      <p id="outputHelp" class="helper-text">For projective spaces, the exported expressions include the Poonen zeta factor. Exact rational functions may only be available through the rational-export cutoff; Laurent expansions have the larger configured partition range.</p>
+
+      <button id="submitBtn">Compute</button>
+
+      <div id="errorMsg" class="error"></div>
+      <div id="equationBox" class="equation">
+        The computations will appear here.
+      </div>
+    </section>
+
+    <section class="summary-panel" id="weightSummarySection">
+      <h3>Weight contribution by ambient dimension and partition size</h3>
+      <p class="helper-text">For each \(N\) and \(k=|\lambda|\), this table displays the minimum and maximum observed weight defect \(s\) among partitions of size \(k\). The associated candidate interval is \([\lceil s/2\rceil,s]\). This is a summary of the first nonzero weight in the stable Euler-characteristic statistic, not a theorem of cohomological nonvanishing.</p>
+      <div class="summary-controls">
+        <div>
+          <label for="summaryNSelect">Ambient projective dimension</label>
+          <div class="select-wrapper">
+            <select id="summaryNSelect">
+              <option value="1">\(\mathbb P^1\)</option>
+              <option value="2">\(\mathbb P^2\)</option>
+              <option value="3">\(\mathbb P^3\)</option>
+              <option value="4">\(\mathbb P^4\)</option>
+              <option value="5">\(\mathbb P^5\)</option>
+              <option value="6">\(\mathbb P^6\)</option>
+              <option value="7">\(\mathbb P^7\)</option>
+              <option value="8">\(\mathbb P^8\)</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div id="summaryStatus" class="summary-note">Loading weight summary...</div>
+      <div class="table-wrap">
+        <table class="weight-table" id="weightTable">
+          <thead><tr><th>\(k\)</th><th>Partitions</th><th>Minimum \(s\)</th><th>Candidate degrees at min</th><th>Maximum \(s\)</th><th>Candidate degrees at max</th><th>Range</th></tr></thead>
+          <tbody id="weightTableBody"></tbody>
+        </table>
+      </div>
+      <p class="summary-note" id="summaryFootnote">The bar visualization scales the defect values relative to the largest maximum in the selected dimension. Minima and maxima are taken over the computed partitions in the exported dataset.</p>
+    </section>
+  </div>
+
+  <script>
+    const submitBtn = document.getElementById("submitBtn");
+    const equationBox = document.getElementById("equationBox");
+    const errorMsg = document.getElementById("errorMsg");
+    const themeToggle = document.getElementById("themeToggle");
+    const curveSelect = document.getElementById("curveSelect");
+    const outputHelp = document.getElementById("outputHelp");
+
+    function updateOutputHelp() {
+      const isProjective = curveSelect.value.startsWith("P");
+      outputHelp.textContent = isProjective
+        ? "For projective spaces, both outputs include the Poonen factor δ_N(q)=ζ_{P^N}(N+1)^{-1}. Exact rational functions are exported only through the notebook's rational cutoff; the Laurent expansion covers the configured larger partition range."
+        : "For A¹ and E, the existing JSON data is used as-is; the Poonen factor described above is specific to the projective-space export. Those older datasets may have a smaller partition range.";
+    }
+    curveSelect.addEventListener("change", updateOutputHelp);
+    updateOutputHelp();
+
+    function isValidPartition(input, maxSize) {
+      if (!input) return false;
+      const parts = input.split(",").map(s => s.trim());
+      if (!parts.every(p => /^\d+$/.test(p))) return false;
+      const nums = parts.map(Number);
+      if (nums.some(n => n <= 0)) return false;
+      if (nums.some((n, i) => i > 0 && nums[i - 1] < n)) return false;
+      const sum = nums.reduce((a, b) => a + b, 0);
+      return sum <= maxSize;
+    }
+
+    async function loadExpression(curve, output, partition) {
+      try {
+        const url = `data/${curve}/${output}.json`;
+        const response = await fetch(url);
+        if (!response.ok) throw new Error("File not found");
+        const data = await response.json();
+        return data[partition] || null;
+      } catch (err) {
+        console.error(err);
+        return null;
+      }
+    }
+
+    submitBtn.addEventListener("click", async () => {
+      errorMsg.textContent = "";
+      equationBox.textContent = "Processing...";
+
+      const curve = document.getElementById("curveSelect").value;
+      const output = document.getElementById("outputSelect").value;
+      const partition = document.getElementById("partitionInput").value.trim();
+
+      if (!curve || !output) {
+        errorMsg.textContent = "Please select both a variety and an output type.";
+        equationBox.textContent = "";
+        return;
+      }
+
+      const maxSize = curve && curve.startsWith("P") ? 15 : 5;
+      if (!isValidPartition(partition, maxSize)) {
+        errorMsg.textContent = "Invalid partition. Use positive parts in nonincreasing order, with total size ≤ " + maxSize + " (e.g. '3,2,1').";
+        equationBox.textContent = "";
+        return;
+      }
+
+      const expr = await loadExpression(curve, output, partition);
+      if (expr) {
+        equationBox.innerHTML = expr;
+        MathJax.typesetPromise([equationBox]);
+      } else {
+        const partitionSize = partition.split(",").map(Number).reduce((a, b) => a + b, 0);
+        if (curve.startsWith("P") && output === "rational" && partitionSize > 5) {
+          equationBox.textContent = "Exact rational functions are currently exported only through partition size 5. The Poonen-normalized Laurent expansion is available through the configured larger partition range.";
+        } else {
+          equationBox.textContent = "Information has not yet been added for this representation.";
+        }
+      }
+    });
+
+    themeToggle.addEventListener("click", () => {
+      document.body.classList.toggle("dark");
+      themeToggle.textContent =
+        document.body.classList.contains("dark") ? "Light" : "Dark";
+    });
+
+    // Weight summary is generated by website_export_sagemath.ipynb.
+    const summaryNSelect = document.getElementById("summaryNSelect");
+    const summaryStatus = document.getElementById("summaryStatus");
+    const weightTableBody = document.getElementById("weightTableBody");
+    let weightSummary = null;
+
+    function degreeRange(range) {
+      return range ? "[" + range[0] + ", " + range[1] + "]" : "—";
+    }
+    function partitionList(parts) {
+      if (!parts || !parts.length) return "—";
+      return parts.map(p => "(" + p + ")").join(", ");
+    }
+    function renderWeightSummary() {
+      if (!weightSummary) return;
+      const N = Number(summaryNSelect.value);
+      const dimension = weightSummary.dimensions.find(d => Number(d.N) === N);
+      if (!dimension) {
+        summaryStatus.textContent = "No summary data was exported for P^" + N + ".";
+        weightTableBody.innerHTML = "";
+        return;
+      }
+      const rows = dimension.partition_sizes || [];
+      const complete = rows.every(r => r.complete);
+      summaryStatus.textContent = (complete ? "Complete data" : "Some cases are unresolved or missing")
+        + " for P^" + N + "; fiber dimension " + dimension.fiber_dimension + ".";
+      const globalMax = Math.max(1, ...rows.map(r => Number(r.max_s || 0)));
+      weightTableBody.innerHTML = rows.map(r => {
+        if (r.min_s === undefined || r.max_s === undefined) {
+          const message = r.all_known_zero
+            ? "All partitions in this group are recorded as known zero."
+            : "No leading weight certified at the exported precision.";
+          return `<tr><td>${r.k}</td><td>${r.checked_count}/${r.partition_count}</td><td colspan="5">${message}</td></tr>`;
+        }
+        const minWidth = Math.max(0, Math.min(100, 100 * Number(r.min_s) / globalMax));
+        const maxWidth = Math.max(0, Math.min(100, 100 * Number(r.max_s) / globalMax));
+        const completeMark = r.complete ? "" : ` <span class="status-pill">partial</span>`;
+        return `<tr>
+          <td>${r.k}</td>
+          <td>${r.checked_count}/${r.partition_count}${r.known_zero_count ? ` <small>(${r.known_zero_count} known zero)</small>` : ""}${completeMark}</td>
+          <td><strong>${r.min_s}</strong><br><code>${partitionList(r.min_partitions)}</code></td>
+          <td>${degreeRange(r.min_candidate_i)}</td>
+          <td><strong>${r.max_s}</strong><br><code>${partitionList(r.max_partitions)}</code></td>
+          <td>${degreeRange(r.max_candidate_i)}</td>
+          <td class="range-cell"><small>min ${r.min_s}</small><div class="range-track"><div class="range-fill-min" style="width:${minWidth}%"></div></div><small>max ${r.max_s}</small><div class="range-track"><div class="range-fill-max" style="width:${maxWidth}%"></div></div></td>
+        </tr>`;
+      }).join("");
+      if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([document.getElementById("weightSummarySection")]);
+    }
+
+    async function loadWeightSummary() {
+      try {
+        const response = await fetch("data/weight_summary.json");
+        if (!response.ok) throw new Error("weight_summary.json not found");
+        weightSummary = await response.json();
+        renderWeightSummary();
+      } catch (err) {
+        summaryStatus.textContent = "Weight summary not found. Run website_export_sagemath.ipynb and upload its data/ directory.";
+        console.error(err);
+      }
+    }
+    summaryNSelect.addEventListener("change", renderWeightSummary);
+    loadWeightSummary();
+  </script>
+</body>
+</html>
